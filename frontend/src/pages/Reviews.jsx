@@ -73,17 +73,12 @@ export default function Reviews() {
     review => review.decision === 'Rejected'
   )
 
-  const highRiskPatients = patients.filter(
-    patient =>
-      hasAssessment(patient) &&
-      patient.risk_level === 'High' &&
-      !reviews.some(
-        review =>
-          review.patient_id === patient.id &&
-          review.assessment_id === patient.assessment_id &&
-          Boolean(patient.assessment_id)
-      )
-  )
+ const highRiskPatients = patients.filter(
+  patient =>
+    patient.risk_level === 'High' &&
+    patient.assessment_id &&
+    patient.review_status !== 'Reviewed'
+)
 
   const query = search.trim().toLowerCase()
 

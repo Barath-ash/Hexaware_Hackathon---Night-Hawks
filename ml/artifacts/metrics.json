@@ -1,0 +1,55 @@
+{
+  "model_version": "carebridge-lr-1795818769571",
+  "dataset_records": 99343,
+  "training_records": 69347,
+  "validation_records": 15028,
+  "test_records": 14968,
+  "feature_count": 73,
+  "training_config": {
+    "epochs": 60,
+    "learningRate": 0.03,
+    "batchSize": 256,
+    "regularization": 0.001,
+    "seed": 42
+  },
+  "best_epoch": 45,
+  "training_seconds": 6.734,
+  "validation": {
+    "threshold": 0.11,
+    "accuracy": 0.6267633750332712,
+    "precision": 0.15677452846513237,
+    "recall": 0.5517661388550548,
+    "specificity": 0.6359629463618706,
+    "f1": 0.24417194448187574,
+    "roc_auc": 0.6318344306129643,
+    "average_precision": 0.18561065138756078,
+    "brier_score": 0.09480560409460911,
+    "log_loss": 0.3334501522693347,
+    "positive_rate": 0.10926270960873037,
+    "confusion_matrix": {
+      "true_positive": 906,
+      "true_negative": 8513,
+      "false_positive": 4873,
+      "false_negative": 736
+    }
+  },
+  "test": {
+    "threshold": 0.11,
+    "accuracy": 0.6402324959914484,
+    "precision": 0.16147154766219646,
+    "recall": 0.5403274711946634,
+    "specificity": 0.6526015466626623,
+    "f1": 0.24863959815822517,
+    "roc_auc": 0.6360355726857554,
+    "average_precision": 0.18841919323471426,
+    "brier_score": 0.09536340502576228,
+    "log_loss": 0.3348188687940899,
+    "positive_rate": 0.11016835916622127,
+    "confusion_matrix": {
+      "true_positive": 891,
+      "true_negative": 8692,
+      "false_positive": 4627,
+      "false_negative": 758
+    }
+  }
+}

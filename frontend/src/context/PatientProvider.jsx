@@ -22,10 +22,12 @@ export default function PatientProvider({ children }) {
 
   const requestRef = useRef(0)
 
-  const refreshPatients = useCallback(async () => {
-    const requestId = ++requestRef.current
+const refreshPatients = useCallback(
+  async ({ background = false } = {}) => {    const requestId = ++requestRef.current
 
-    setLoading(true)
+    if (!background) {
+  setLoading(true)
+}
     setError('')
 
     try {

@@ -37,3 +37,30 @@
 ## Next Task
 
 Build the Risk Assessment and Prioritized Worklist modules.
+
+
+## Phase 3 - Risk Assessment and Worklist
+
+### Implemented
+- Risk probability gauge.
+- Assessment summary.
+- Explainable AI feature contribution visualization.
+- Clinical input information panel.
+- Prioritized patient worklist.
+- Risk, department and review filters.
+- Direct navigation to patient assessment tabs.
+- Risk assessment API service structure.
+- Seven frontend risk utility unit tests.
+
+### Pending Integration
+- Actual ML risk prediction.
+- Model-derived feature contributions.
+- Authenticated assessment API.
+- Persistent assessment history.
+- Model validation and risk thresholds.
+
+### Known Blocker
+Python installation remains deferred.
+
+### Next Task
+Implement intervention management and clinical review.

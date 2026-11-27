@@ -79,11 +79,12 @@ function normalizePatient(patient) {
     new Date(encounterVersion).getTime()
   )
 
-  const assessmentIsCurrent =
+ const assessmentIsCurrent =
+  Boolean(
     latestAssessment &&
-    new Date(
-      latestAssessment.created_at
-    ).getTime() >= currentVersion
+    latestAssessment.patient_version === patientVersion &&
+    latestAssessment.encounter_version === encounterVersion
+  )
 
   const assessment = assessmentIsCurrent
     ? latestAssessment

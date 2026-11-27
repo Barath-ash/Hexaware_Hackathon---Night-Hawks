@@ -1,54 +1,80 @@
-const API_URL =
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:5000/api/v1'
 
-export const RISK_API_ENABLED =
-  import.meta.env.VITE_RISK_API_ENABLED === 'true'
+import { supabase } from './supabase'
 
-export async function requestRiskAssessment(
-  encounterId,
-  accessToken
-) {
-  if (!RISK_API_ENABLED) {
-    throw new Error(
-      'Machine Learning service is not configured yet.'
-    )
-  }
+export const RISK_API_ENABLED = true
+
+export async function requestRiskAssessment(encounterId) {
 
   if (!encounterId) {
+    throw new Error('Encounter ID is required')
+  }
+
+  const {
+    data: { session },
+    error: sessionError
+  } = await supabase.auth.getSession()
+
+  if (sessionError || !session) {
     throw new Error(
-      'A registered hospital encounter is required.'
+      'Your session has expired. Please log in again.'
     )
   }
 
-  if (!accessToken) {
+  const { data, error } =
+    await supabase.functions.invoke(
+      'predict-risk',
+      {
+        body: {
+          encounter_id: encounterId
+        },
+
+        headers: {
+          Authorization:
+            `Bearer ${session.access_token}`
+        }
+      }
+    )
+
+  if (error) {
+    let message = error.message
+
+    if (error.context instanceof Response) {
+      try {
+        const body = await error.context.json()
+
+        message = body.error || message
+      } catch {
+        // Keep original error message
+      }
+    }
+
+    throw new Error(message)
+  }
+
+  if (!data?.success) {
     throw new Error(
-      'Authentication is required.'
+      data?.error || 'Risk prediction failed'
     )
   }
 
-  const response = await fetch(
-    `${API_URL}/encounters/${encodeURIComponent(encounterId)}/assessments`,
+  return data
+}
+
+export async function reviewRiskAssessment(
+  assessmentId,
+  notes
+) {
+
+  const { data, error } = await supabase.rpc(
+    'review_risk_assessment',
     {
-      method: 'POST',
-
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`
-      },
-
-      body: JSON.stringify({}),
-
-      signal: AbortSignal.timeout(15000)
+      p_assessment_id: assessmentId,
+      p_notes: notes
     }
   )
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(
-      data.message || 'Risk assessment failed.'
-    )
+  if (error) {
+    throw new Error(error.message)
   }
 
   return data
