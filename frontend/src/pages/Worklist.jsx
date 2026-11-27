@@ -15,6 +15,8 @@ import usePatients from '../hooks/usePatients'
 import { departments } from '../data/patients'
 
 import StatCard from '../components/common/StatCard'
+import LoadingState from '../components/common/LoadingState'
+import ErrorState from '../components/common/ErrorState'
 import WorklistTable from '../components/worklist/WorklistTable'
 
 import {
@@ -24,7 +26,12 @@ import {
 } from '../utils/risk'
 
 export default function Worklist() {
-  const { patients } = usePatients()
+  const {
+    patients,
+    loading,
+    error,
+    refreshPatients
+  } = usePatients()
 
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('All')
@@ -78,6 +85,23 @@ export default function Worklist() {
 
   const selectStyle = `rounded-lg border
     border-slate-300 bg-white px-4 py-2.5 text-sm`
+
+  if (loading) {
+    return (
+      <LoadingState message="Loading patient risk worklist..." />
+    )
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        message={error}
+        onRetry={() =>
+          refreshPatients().catch(() => {})
+        }
+      />
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -256,9 +280,7 @@ export default function Worklist() {
             {[
               'Not Started',
               'Pending',
-              'Approved',
-              'Modified',
-              'Rejected'
+              'Reviewed'
             ].map(status => (
               <option key={status} value={status}>
                 {status}

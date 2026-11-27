@@ -3,83 +3,115 @@ import {
   BrowserRouter,
   Routes,
   Route,
-  Navigate
+  Navigate,
+  Outlet
 } from 'react-router-dom'
 
+import AuthProvider from './context/AuthProvider'
 import PatientProvider from './context/PatientProvider'
+import CareProvider from './context/CareProvider'
+import DischargeProvider from './context/DischargeProvider'
 
+import useAuth from './hooks/useAuth'
+
+import ProtectedRoute from './routes/ProtectedRoute'
 import DashboardLayout from './layouts/DashboardLayout'
+
+import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Patients from './pages/Patients'
 import PatientDetails from './pages/PatientDetails'
 import Worklist from './pages/Worklist'
+import Reviews from './pages/Reviews'
+import FollowUps from './pages/FollowUps'
 
-import ModulePlaceholder from './components/common/ModulePlaceholder'
+function WorkspaceProviders() {
+  const { user } = useAuth()
+
+  return (
+    <PatientProvider key={user.id}>
+      <CareProvider>
+        <DischargeProvider>
+          <Outlet />
+        </DischargeProvider>
+      </CareProvider>
+    </PatientProvider>
+  )
+}
 
 export default function App() {
   return (
-    <PatientProvider>
+    <AuthProvider>
       <BrowserRouter>
         <Routes>
 
+          {/* Public Routes */}
+
           <Route
-            path="/"
-            element={<Navigate to="/dashboard" replace />}
+            path="/login"
+            element={<Login />}
           />
 
-          <Route element={<DashboardLayout />}>
+          {/* Protected Routes */}
 
-            <Route
-              path="/dashboard"
-              element={<Dashboard />}
-            />
+          <Route element={<ProtectedRoute />}>
 
-            <Route
-              path="/patients"
-              element={<Patients />}
-            />
+            <Route element={<WorkspaceProviders />}>
 
-            <Route
-              path="/patients/:id"
-              element={<PatientDetails />}
-            />
+              <Route element={<DashboardLayout />}>
 
-           <Route
-  path="/worklist"
-  element={<Worklist />}
-/>
-
-            <Route
-              path="/reviews"
-              element={
-                <ModulePlaceholder
-                  title="Clinical Review"
-                  description="Review risk assessments and interventions."
+                <Route
+                  path="/"
+                  element={
+                    <Navigate to="/dashboard" replace />
+                  }
                 />
-                
-              }
-            />
 
-            <Route
-              path="/follow-ups"
-              element={
-                <ModulePlaceholder
-                  title="Follow-up Tracking"
-                  description="Manage approved post-discharge activities."
+                <Route
+                  path="/dashboard"
+                  element={<Dashboard />}
                 />
-              }
-            />
+
+                <Route
+                  path="/patients"
+                  element={<Patients />}
+                />
+
+                <Route
+                  path="/patients/:id"
+                  element={<PatientDetails />}
+                />
+
+                <Route
+                  path="/worklist"
+                  element={<Worklist />}
+                />
+
+                <Route
+                  path="/reviews"
+                  element={<Reviews />}
+                />
+
+                <Route
+                  path="/follow-ups"
+                  element={<FollowUps />}
+                />
+
+              </Route>
+
+            </Route>
 
           </Route>
-          
+
+          {/* Fallback Route */}
 
           <Route
             path="*"
-            element={<Navigate to="/dashboard" replace />}
+            element={<Navigate to="/" replace />}
           />
 
         </Routes>
       </BrowserRouter>
-    </PatientProvider>
+    </AuthProvider>
   )
 }

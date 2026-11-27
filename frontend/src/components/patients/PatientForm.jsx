@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react'
-import { X, Save } from 'lucide-react'
+import { X, Save, LoaderCircle } from 'lucide-react'
 
 import {
   departments,
@@ -30,7 +30,6 @@ function Field({ label, children }) {
       <span className="text-sm font-medium text-slate-700">
         {label}
       </span>
-
       {children}
     </label>
   )
@@ -57,13 +56,21 @@ export default function PatientForm({
   onSubmit
 }) {
   const dialogRef = useRef(null)
+  const submittingRef = useRef(false)
 
-  const [form, setForm] = useState(() => ({
-    ...emptyPatient,
-    ...(patient || {})
-  }))
+  const [form, setForm] = useState(() =>
+    Object.fromEntries(
+      Object.entries(emptyPatient).map(
+        ([key, defaultValue]) => [
+          key,
+          patient?.[key] ?? defaultValue
+        ]
+      )
+    )
+  )
 
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -88,8 +95,11 @@ export default function PatientForm({
     }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+
+    if (submittingRef.current) return
+
     setError('')
 
     if (!form.name.trim()) {
@@ -107,11 +117,43 @@ export default function PatientForm({
       return
     }
 
-    onSubmit({
+    const payload = {
       ...form,
       name: form.name.trim(),
-      admission_type_id: Number(form.admission_type_id)
-    })
+      admission_type_id: Number(form.admission_type_id),
+      discharge_date: form.discharge_date || null,
+      diag_1: form.diag_1.trim() || null,
+      diag_2: form.diag_2.trim() || null,
+      diag_3: form.diag_3.trim() || null,
+      clinical_notes: form.clinical_notes.trim()
+    }
+
+    for (const [name, label, min] of numericFields) {
+      const value = Number(form[name])
+
+      if (
+        form[name] === '' ||
+        !Number.isInteger(value) ||
+        value < min
+      ) {
+        setError(`${label} must be an integer of at least ${min}.`)
+        return
+      }
+
+      payload[name] = value
+    }
+
+    submittingRef.current = true
+    setSubmitting(true)
+
+    try {
+      await onSubmit(payload)
+    } catch (error) {
+      setError(error.message || 'Unable to save patient.')
+    } finally {
+      submittingRef.current = false
+      setSubmitting(false)
+    }
   }
 
   function renderSelect(name, options, required = true) {
@@ -139,7 +181,10 @@ export default function PatientForm({
       ref={dialogRef}
       onCancel={event => {
         event.preventDefault()
-        onClose()
+
+        if (!submittingRef.current) {
+          onClose()
+        }
       }}
       className="fixed inset-0 m-auto w-[95%]
         max-w-4xl max-h-[90vh] overflow-y-auto
@@ -163,15 +208,20 @@ export default function PatientForm({
         <button
           type="button"
           onClick={onClose}
+          disabled={submitting}
           aria-label="Close patient form"
-          className="rounded-lg p-2 hover:bg-slate-100"
+          className="rounded-lg p-2 hover:bg-slate-100
+            disabled:opacity-50"
         >
           <X size={22} />
         </button>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="space-y-8 p-6">
+        <fieldset
+          disabled={submitting}
+          className="space-y-8 p-6"
+        >
 
           <div className="rounded-lg bg-amber-50
             p-3 text-sm text-amber-800">
@@ -332,7 +382,7 @@ export default function PatientForm({
             />
           </Field>
 
-        </div>
+        </fieldset>
 
         <div className="sticky bottom-0 flex
           justify-end gap-3 border-t border-slate-200
@@ -341,21 +391,34 @@ export default function PatientForm({
           <button
             type="button"
             onClick={onClose}
+            disabled={submitting}
             className="rounded-lg border border-slate-300
-              px-5 py-2.5 text-sm hover:bg-slate-50"
+              px-5 py-2.5 text-sm hover:bg-slate-50
+              disabled:opacity-50"
           >
             Cancel
           </button>
 
           <button
             type="submit"
+            disabled={submitting}
             className="flex items-center gap-2 rounded-lg
               bg-primary px-5 py-2.5 text-sm
-              font-medium text-white hover:bg-primary-dark"
+              font-medium text-white hover:bg-primary-dark
+              disabled:opacity-50"
           >
-            <Save size={16} />
+            {submitting ? (
+              <LoaderCircle size={16} className="animate-spin" />
+            ) : (
+              <Save size={16} />
+            )}
 
-            {patient ? 'Save Changes' : 'Register Patient'}
+            {submitting
+              ? 'Saving Patient...'
+              : patient
+                ? 'Save Changes'
+                : 'Register Patient'
+            }
           </button>
 
         </div>

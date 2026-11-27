@@ -1,11 +1,11 @@
 
 import { useState } from 'react'
+
 import {
   useParams,
   Link,
   useSearchParams
 } from 'react-router-dom'
-import RiskAssessmentPanel from '../components/risk/RiskAssessmentPanel'
 
 import {
   ArrowLeft,
@@ -14,16 +14,28 @@ import {
   CalendarDays,
   Activity,
   Pill,
-  Hospital,
-  BrainCircuit,
-  ClipboardCheck,
-  FileText
+  Hospital
 } from 'lucide-react'
 
 import usePatients from '../hooks/usePatients'
+
 import StatCard from '../components/common/StatCard'
 import RiskBadge from '../components/common/RiskBadge'
+import LoadingState from '../components/common/LoadingState'
+import ErrorState from '../components/common/ErrorState'
+
 import PatientForm from '../components/patients/PatientForm'
+import RiskAssessmentPanel from '../components/risk/RiskAssessmentPanel'
+import CarePlanPanel from '../components/care/CarePlanPanel'
+import DischargePanel from '../components/discharge/DischargePanel'
+
+const tabs = [
+  'Overview',
+  'Medical History',
+  'Risk Assessment',
+  'Care Plan',
+  'Discharge'
+]
 
 const tabKeys = {
   Overview: 'overview',
@@ -59,45 +71,55 @@ function InfoCard({ title, children }) {
   )
 }
 
-function EmptyPanel({ icon: Icon, title, description }) {
-  return (
-    <div className="flex min-h-72 flex-col
-      items-center justify-center rounded-xl
-      border border-slate-200 bg-white p-8 text-center">
-
-      <div className="rounded-full bg-teal-50 p-5">
-        <Icon size={36} className="text-primary" />
-      </div>
-
-      <h2 className="mt-5 text-lg font-semibold">
-        {title}
-      </h2>
-
-      <p className="mt-2 max-w-md text-sm text-slate-500">
-        {description}
-      </p>
-    </div>
-  )
-}
-
 export default function PatientDetails() {
   const { id } = useParams()
-  const { getPatient, updatePatient } = usePatients()
+
+  const {
+    getPatient,
+    updatePatient,
+    loading,
+    saving,
+    error,
+    refreshPatients
+  } = usePatients()
 
   const patient = getPatient(id)
 
-const [searchParams, setSearchParams] =
-  useSearchParams()
+  const [searchParams, setSearchParams] =
+    useSearchParams()
 
-const activeTab =
-  tabs.find(
-    tab => tabKeys[tab] === searchParams.get('tab')
-  ) || 'Overview'
+  const activeTab =
+    tabs.find(
+      tab => tabKeys[tab] === searchParams.get('tab')
+    ) || 'Overview'
 
-function setActiveTab(tab) {
-  setSearchParams({ tab: tabKeys[tab] })
-}
   const [showEdit, setShowEdit] = useState(false)
+
+  function setActiveTab(tab) {
+    setSearchParams({ tab: tabKeys[tab] })
+  }
+
+  async function handleUpdate(data) {
+    await updatePatient(patient.id, data)
+    setShowEdit(false)
+  }
+
+  if (loading && !showEdit) {
+    return (
+      <LoadingState message="Loading patient details..." />
+    )
+  }
+
+  if (error && !patient) {
+    return (
+      <ErrorState
+        message={error}
+        onRetry={() =>
+          refreshPatients().catch(() => {})
+        }
+      />
+    )
+  }
 
   if (!patient) {
     return (
@@ -129,6 +151,15 @@ function setActiveTab(tab) {
         <ArrowLeft size={18} />
         Back to Patients
       </Link>
+
+      {error && !showEdit && (
+        <ErrorState
+          message={error}
+          onRetry={() =>
+            refreshPatients().catch(() => {})
+          }
+        />
+      )}
 
       <section className="flex flex-wrap items-center
         justify-between gap-5 rounded-xl border
@@ -163,9 +194,11 @@ function setActiveTab(tab) {
 
           <button
             onClick={() => setShowEdit(true)}
+            disabled={saving}
             className="flex items-center gap-2
               rounded-lg border border-slate-300
-              px-4 py-2.5 text-sm hover:bg-slate-50"
+              px-4 py-2.5 text-sm hover:bg-slate-50
+              disabled:opacity-50"
           >
             <Pencil size={16} />
             Edit Patient
@@ -285,7 +318,7 @@ function setActiveTab(tab) {
               />
 
               <InfoRow
-                label="Review Status"
+                label="Risk Review Status"
                 value={patient.review_status}
               />
             </InfoCard>
@@ -383,26 +416,17 @@ function setActiveTab(tab) {
       )}
 
       {activeTab === 'Risk Assessment' && (
-  <RiskAssessmentPanel patient={patient} />
-)}
+        <RiskAssessmentPanel patient={patient} />
+      )}
 
       {activeTab === 'Care Plan' && (
-        <EmptyPanel
-          icon={ClipboardCheck}
-          title="No Approved Care Plan"
-          description="Intervention recommendations will
-            be generated from patient risk assessments
-            and require clinician approval."
-        />
+        <CarePlanPanel patient={patient} />
       )}
 
       {activeTab === 'Discharge' && (
-        <EmptyPanel
-          icon={FileText}
-          title="No Discharge Instructions"
-          description="Patient-friendly discharge instructions
-            will be generated from clinician-provided
-            information and reviewed before approval."
+        <DischargePanel
+          key={patient.id}
+          patient={patient}
         />
       )}
 
@@ -410,10 +434,7 @@ function setActiveTab(tab) {
         <PatientForm
           patient={patient}
           onClose={() => setShowEdit(false)}
-          onSubmit={data => {
-            updatePatient(patient.id, data)
-            setShowEdit(false)
-          }}
+          onSubmit={handleUpdate}
         />
       )}
 

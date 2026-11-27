@@ -1,6 +1,6 @@
 
 import {
-  
+  BrainCircuit,
   ShieldCheck,
   AlertTriangle,
   Clock

@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+
 import {
   Users,
   Activity,
@@ -12,6 +13,8 @@ import usePatients from '../hooks/usePatients'
 import { departments } from '../data/patients'
 
 import StatCard from '../components/common/StatCard'
+import LoadingState from '../components/common/LoadingState'
+import ErrorState from '../components/common/ErrorState'
 import PatientForm from '../components/patients/PatientForm'
 import PatientTable from '../components/patients/PatientTable'
 
@@ -20,7 +23,10 @@ export default function Patients() {
     patients,
     addPatient,
     updatePatient,
-    storageError
+    loading,
+    saving,
+    error,
+    refreshPatients
   } = usePatients()
 
   const [search, setSearch] = useState('')
@@ -77,16 +83,39 @@ export default function Patients() {
     setEditingPatient(null)
   }
 
-  function handleSubmit(data) {
+  async function handleSubmit(data) {
     if (editingPatient) {
-      updatePatient(editingPatient.id, data)
-      setMessage('Patient record updated successfully.')
+      await updatePatient(editingPatient.id, data)
+
+      setMessage(
+        'Patient record updated successfully.'
+      )
     } else {
-      addPatient(data)
-      setMessage('Patient registered successfully.')
+      await addPatient(data)
+
+      setMessage(
+        'Patient registered successfully.'
+      )
     }
 
     closeForm()
+  }
+
+  if (loading && !showForm) {
+    return (
+      <LoadingState message="Loading patient records..." />
+    )
+  }
+
+  if (error && !patients.length && !showForm) {
+    return (
+      <ErrorState
+        message={error}
+        onRetry={() =>
+          refreshPatients().catch(() => {})
+        }
+      />
+    )
   }
 
   return (
@@ -107,9 +136,11 @@ export default function Patients() {
 
         <button
           onClick={openAddForm}
+          disabled={saving}
           className="flex items-center gap-2 rounded-lg
             bg-primary px-5 py-3 text-sm font-medium
-            text-white hover:bg-primary-dark"
+            text-white hover:bg-primary-dark
+            disabled:opacity-50"
         >
           <Plus size={18} />
           Add Patient
@@ -120,8 +151,10 @@ export default function Patients() {
       <div className="rounded-lg border border-teal-200
         bg-teal-50 p-3 text-sm text-teal-800">
 
-        Synthetic demonstration records.
-        ML risk predictions are not connected yet.
+        Patient records are stored in Supabase.
+        Use synthetic demonstration records only.
+        ML risk prediction integration is pending.
+
       </div>
 
       {message && (
@@ -132,12 +165,13 @@ export default function Patients() {
         </div>
       )}
 
-      {storageError && (
-        <div role="alert" className="rounded-lg
-          bg-red-50 p-3 text-sm text-red-700">
-          Browser storage is unavailable. Changes may
-          be lost when you refresh the page.
-        </div>
+      {error && !showForm && (
+        <ErrorState
+          message={error}
+          onRetry={() =>
+            refreshPatients().catch(() => {})
+          }
+        />
       )}
 
       <div className="grid gap-5 sm:grid-cols-3">
@@ -236,6 +270,7 @@ export default function Patients() {
 
           Showing {filteredPatients.length} of{' '}
           {patients.length} patients
+
         </div>
 
       </section>

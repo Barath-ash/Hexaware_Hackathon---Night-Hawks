@@ -1,112 +1,141 @@
 
-import { useState, useEffect } from 'react'
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef
+} from 'react'
+
 import { PatientContext } from './patientContext'
-import { initialPatients } from '../data/patients'
 
-const STORAGE_KEY = 'carebridge_demo_patients_v1'
-
-function loadPatients() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-
-    if (stored) {
-      const parsed = JSON.parse(stored)
-
-      if (Array.isArray(parsed)) {
-        return parsed
-      }
-    }
-  } catch (error) {
-    console.error('Unable to load demo patients', error)
-  }
-
-  return initialPatients
-}
+import {
+  fetchPatients,
+  registerPatient,
+  updatePatientRecord
+} from '../services/patient.service'
 
 export default function PatientProvider({ children }) {
-  const [patients, setPatients] = useState(loadPatients)
-  const [storageError, setStorageError] = useState(false)
+  const [patients, setPatients] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
+  const requestRef = useRef(0)
+
+  const refreshPatients = useCallback(async () => {
+    const requestId = ++requestRef.current
+
+    setLoading(true)
+    setError('')
+
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(patients)
-      )
+      const records = await fetchPatients()
 
-      setStorageError(false)
-    } catch {
-      setStorageError(true)
-    }
-  }, [patients])
-
-  function addPatient(data) {
-    
-    const id = crypto.randomUUID()
-
-    setPatients(previous => {
-      const maxNumber = previous.reduce((max, patient) => {
-        const number = Number(
-          patient.patient_code.split('-')[1]
-        )
-
-        return Math.max(max, number || 0)
-      }, 0)
-
-      const patientCode =
-        `CB-${String(maxNumber + 1).padStart(3, '0')}`
-
-      const patient = {
-        ...data,
-        id,
-        patient_code: patientCode,
-       risk_score: null,
-risk_level: 'Not Assessed',
-risk_drivers: [],
-assessment_id: null,
-model_version: null,
-assessed_at: null,
-review_status: 'Not Started',
-        created_at: new Date().toISOString()
+      if (requestId === requestRef.current) {
+        setPatients(records)
       }
 
-      return [...previous, patient]
-    })
+      return records
 
-    return id
+    } catch (error) {
+      if (requestId === requestRef.current) {
+        setError(error.message)
+      }
+
+      throw error
+
+    } finally {
+      if (requestId === requestRef.current) {
+        setLoading(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      refreshPatients().catch(() => {})
+    }, 0)
+
+    return () => {
+      clearTimeout(timer)
+      requestRef.current += 1
+    }
+  }, [refreshPatients])
+
+  async function addPatient(data) {
+    setSaving(true)
+    setError('')
+
+    try {
+      const patientId = await registerPatient(data)
+
+      await refreshPatients().catch(() => {})
+
+      return patientId
+
+    } catch (error) {
+      setError(error.message)
+      throw error
+
+    } finally {
+      setSaving(false)
+    }
   }
 
-  function updatePatient(id, data) {
-    setPatients(previous =>
-      previous.map(patient =>
-        patient.id === id
-          ? {
-              ...patient,
-              ...data,
-              id: patient.id,
-              patient_code: patient.patient_code,
-              risk_score: null,
-              risk_level: 'Not Assessed',
-              review_status: 'Not Started',
-              updated_at: new Date().toISOString()
-            }
-          : patient
-      )
+  async function updatePatient(id, data) {
+    const patient = patients.find(
+      item => item.id === id
     )
+
+    if (!patient) {
+      throw new Error('Patient not found.')
+    }
+
+    if (!patient.encounter_id) {
+      throw new Error('Patient encounter not found.')
+    }
+
+    setSaving(true)
+    setError('')
+
+    try {
+      await updatePatientRecord(
+        id,
+        patient.encounter_id,
+        data
+      )
+
+      await refreshPatients().catch(() => {})
+
+      return id
+
+    } catch (error) {
+      setError(error.message)
+      throw error
+
+    } finally {
+      setSaving(false)
+    }
   }
 
   function getPatient(id) {
-    return patients.find(patient => patient.id === id)
+    return patients.find(
+      patient => patient.id === id
+    )
   }
 
   return (
     <PatientContext.Provider
       value={{
         patients,
+        loading,
+        saving,
+        error,
+        storageError: Boolean(error),
         addPatient,
         updatePatient,
         getPatient,
-        storageError
+        refreshPatients
       }}
     >
       {children}

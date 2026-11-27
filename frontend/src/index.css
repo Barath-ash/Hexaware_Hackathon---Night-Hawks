@@ -47,3 +47,53 @@ input, select, textarea, button {
   background: #CBD5E1;
   border-radius: 8px;
 }
+
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  body:has(#discharge-print-area) {
+    background: white !important;
+    color: black !important;
+  }
+
+  body:has(#discharge-print-area) * {
+    visibility: hidden;
+  }
+
+  body:has(#discharge-print-area)
+  #discharge-print-area,
+
+  body:has(#discharge-print-area)
+  #discharge-print-area * {
+    visibility: visible;
+  }
+
+  body:has(#discharge-print-area)
+  #discharge-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  body:has(#discharge-print-area)
+  .discharge-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body:has(#discharge-print-area) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
