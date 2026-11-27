@@ -1,6 +1,11 @@
 
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import {
+  useParams,
+  Link,
+  useSearchParams
+} from 'react-router-dom'
+import RiskAssessmentPanel from '../components/risk/RiskAssessmentPanel'
 
 import {
   ArrowLeft,
@@ -20,13 +25,13 @@ import StatCard from '../components/common/StatCard'
 import RiskBadge from '../components/common/RiskBadge'
 import PatientForm from '../components/patients/PatientForm'
 
-const tabs = [
-  'Overview',
-  'Medical History',
-  'Risk Assessment',
-  'Care Plan',
-  'Discharge'
-]
+const tabKeys = {
+  Overview: 'overview',
+  'Medical History': 'history',
+  'Risk Assessment': 'risk',
+  'Care Plan': 'care-plan',
+  Discharge: 'discharge'
+}
 
 function InfoRow({ label, value }) {
   return (
@@ -81,7 +86,17 @@ export default function PatientDetails() {
 
   const patient = getPatient(id)
 
-  const [activeTab, setActiveTab] = useState('Overview')
+const [searchParams, setSearchParams] =
+  useSearchParams()
+
+const activeTab =
+  tabs.find(
+    tab => tabKeys[tab] === searchParams.get('tab')
+  ) || 'Overview'
+
+function setActiveTab(tab) {
+  setSearchParams({ tab: tabKeys[tab] })
+}
   const [showEdit, setShowEdit] = useState(false)
 
   if (!patient) {
@@ -368,14 +383,8 @@ export default function PatientDetails() {
       )}
 
       {activeTab === 'Risk Assessment' && (
-        <EmptyPanel
-          icon={BrainCircuit}
-          title="Risk Assessment Pending"
-          description="Actual readmission risk scores and
-            model-derived risk drivers will be available
-            after Machine Learning integration."
-        />
-      )}
+  <RiskAssessmentPanel patient={patient} />
+)}
 
       {activeTab === 'Care Plan' && (
         <EmptyPanel

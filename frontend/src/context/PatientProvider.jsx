@@ -41,6 +41,7 @@ export default function PatientProvider({ children }) {
   }, [patients])
 
   function addPatient(data) {
+    
     const id = crypto.randomUUID()
 
     setPatients(previous => {
@@ -59,9 +60,13 @@ export default function PatientProvider({ children }) {
         ...data,
         id,
         patient_code: patientCode,
-        risk_score: null,
-        risk_level: 'Not Assessed',
-        review_status: 'Not Started',
+       risk_score: null,
+risk_level: 'Not Assessed',
+risk_drivers: [],
+assessment_id: null,
+model_version: null,
+assessed_at: null,
+review_status: 'Not Started',
         created_at: new Date().toISOString()
       }
 

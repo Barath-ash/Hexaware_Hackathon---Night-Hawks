@@ -12,6 +12,7 @@ import DashboardLayout from './layouts/DashboardLayout'
 import Dashboard from './pages/Dashboard'
 import Patients from './pages/Patients'
 import PatientDetails from './pages/PatientDetails'
+import Worklist from './pages/Worklist'
 
 import ModulePlaceholder from './components/common/ModulePlaceholder'
 
@@ -43,15 +44,10 @@ export default function App() {
               element={<PatientDetails />}
             />
 
-            <Route
-              path="/worklist"
-              element={
-                <ModulePlaceholder
-                  title="Risk Worklist"
-                  description="Prioritize patients by readmission risk."
-                />
-              }
-            />
+           <Route
+  path="/worklist"
+  element={<Worklist />}
+/>
 
             <Route
               path="/reviews"
@@ -60,6 +56,7 @@ export default function App() {
                   title="Clinical Review"
                   description="Review risk assessments and interventions."
                 />
+                
               }
             />
 
@@ -74,6 +71,7 @@ export default function App() {
             />
 
           </Route>
+          
 
           <Route
             path="*"
